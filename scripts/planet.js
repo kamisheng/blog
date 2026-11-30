@@ -39,6 +39,9 @@ function truncate(text, max) {
   return t.length > max ? t.slice(0, max).trimEnd() + '…' : t
 }
 
+// 卡片只显示正文开头的一小段（没说完用省略号），不展示日期/路径等字段
+const SUMMARY_CHARS = 120
+
 hexo.extend.generator.register('planet_docs', function (locals) {
   const posts = locals.posts
     .toArray()
@@ -52,8 +55,8 @@ hexo.extend.generator.register('planet_docs', function (locals) {
   const docs = posts.map(function (post) {
     const title = String(post.title || '').trim()
     const summary =
-      String(post.description || '').trim() ||
-      truncate(toPlainText(post.content), 88)
+      truncate(toPlainText(post.content), SUMMARY_CHARS) ||
+      truncate(String(post.description || '').trim(), SUMMARY_CHARS)
 
     return {
       id: post.slug || post.source,

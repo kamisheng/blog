@@ -720,9 +720,7 @@ async function boot() {
   const cardNoEl    = document.getElementById('cardNo');
   const cardTitleEl = document.getElementById('cardTitle');
   const cardSumEl   = document.getElementById('cardSummary');
-  const cardUrlEl   = document.getElementById('cardUrl');
-  const cardDateEl  = document.getElementById('cardDate');
-  const cardSlugEl  = document.getElementById('cardSlug');
+  const cardRuleEl  = document.querySelector('.pl-card-rule');
   const cardLinkEl  = document.getElementById('cardLink');
   const cardCloseEl = document.getElementById('cardClose');
 
@@ -737,11 +735,7 @@ async function boot() {
     cardTitleEl.textContent = doc.title;
     cardSumEl.textContent = doc.summary || '';
     cardSumEl.hidden = !doc.summary;
-    cardDateEl.textContent = doc.date || '—';
-    let prettyUrl = doc.url || '—';
-    try { prettyUrl = decodeURI(prettyUrl); } catch (e) { /* 保留原样 */ }
-    cardUrlEl.textContent = prettyUrl;
-    cardSlugEl.textContent = doc.id || '—';
+    if (cardRuleEl) cardRuleEl.hidden = !doc.summary;
     cardLinkEl.href = doc.url || '#';
 
     cardEl.classList.add('open');
