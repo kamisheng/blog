@@ -13,7 +13,20 @@ const stageEl   = document.getElementById('stage');
 const bootEl    = document.getElementById('boot');
 const bootText  = document.getElementById('bootText');
 
-(async function main() {
+/* swup 切页会换掉整个 #swup 容器，本脚本由 scripts/comment-injector.js 按路径
+ * 重新注入（URL 带 ?v= 绕过模块缓存）。所以：
+ *   - 同一个 DOM 只初始化一次（属性标记，DOM 被换掉时自然失效）；
+ *   - 上一份实例还活着就先彻底销毁，避免 WebGL 上下文 / rAF 泄漏。 */
+if (rootEl && stageEl && !rootEl.__kamiPlanetMounted) {
+  rootEl.__kamiPlanetMounted = true;
+  if (typeof window.__kamiPlanetCleanup === 'function') window.__kamiPlanetCleanup();
+  boot().catch((err) => {
+    console.error(err);
+    if (bootText) bootText.textContent = '初始化失败：' + err.message;
+  });
+}
+
+async function boot() {
   /* ---------- 0. 拉取文档数据 ---------- */
   let DOCS = [];
   try {
@@ -91,6 +104,47 @@ const bootText  = document.getElementById('bootText');
     renderer.setSize(w, h);
     updatePointScale();
   }
+
+  /* ---------- swup 生命周期：销毁本实例 ---------- */
+  const abort = new AbortController();
+  let rafId = 0;
+  let disposed = false;
+  let resizeObserver = null;
+
+  function disposeObjectTree(obj) {
+    const geos = new Set(), mats = new Set(), texs = new Set();
+    obj.traverse((o) => {
+      if (o.geometry) geos.add(o.geometry);
+      const m = o.material;
+      if (Array.isArray(m)) m.forEach((x) => mats.add(x));
+      else if (m) mats.add(m);
+    });
+    mats.forEach((m) => {
+      ['map', 'alphaMap', 'normalMap', 'emissiveMap'].forEach((k) => {
+        if (m[k]) texs.add(m[k]);
+      });
+    });
+    texs.forEach((t) => t.dispose());
+    mats.forEach((m) => m.dispose());
+    geos.forEach((g) => g.dispose());
+  }
+
+  function cleanup() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    abort.abort();
+    try { controls.dispose(); } catch (e) { /* noop */ }
+    try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* noop */ }
+    disposeObjectTree(scene);
+    if (renderer.domElement.parentNode) {
+      renderer.domElement.parentNode.removeChild(renderer.domElement);
+    }
+    if (resizeObserver) resizeObserver.disconnect();
+    if (window.__kamiPlanetCleanup === cleanup) window.__kamiPlanetCleanup = null;
+    rootEl.__kamiPlanetMounted = false;
+  }
+  window.__kamiPlanetCleanup = cleanup;
 
   /* =========================================================
    * 3. 星球：点云 + 淡雾内核
@@ -540,7 +594,9 @@ const bootText  = document.getElementById('bootText');
   const DEEP_BLUE = new THREE.Color('#13306e');
 
   /* 5.2 右侧索引 */
+  const indexEl = document.querySelector('.pl-index');
   const indexListEl = document.getElementById('indexList');
+  const idxTipEl = document.getElementById('idxTip');
   const indexItems = [];
   document.getElementById('docCount').textContent = String(DOCS.length);
   document.getElementById('indexCount').textContent = String(DOCS.length).padStart(2, '0');
@@ -557,17 +613,34 @@ const bootText  = document.getElementById('bootText');
     }
   }
 
+  /* 悬停标题气泡：挂在索引左侧，按当前行位置垂直居中 */
+  function showIdxTip(i, btn) {
+    const doc = DOCS[i];
+    if (!doc || !idxTipEl || !indexEl) return;
+    idxTipEl.textContent = doc.title;
+    const box = indexEl.getBoundingClientRect();
+    const row = btn.getBoundingClientRect();
+    idxTipEl.style.top = (row.top + row.height / 2 - box.top).toFixed(1) + 'px';
+    idxTipEl.classList.add('is-on');
+  }
+  function hideIdxTip() {
+    if (idxTipEl) idxTipEl.classList.remove('is-on');
+  }
+
   DOCS.forEach((doc, i) => {
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pl-idx-item';
-    btn.innerHTML = '<span class="pl-idx-name"></span><span class="pl-idx-tick"></span><span class="pl-idx-no"></span>';
-    btn.querySelector('.pl-idx-name').textContent = doc.title;
+    btn.innerHTML = '<span class="pl-idx-tick"></span><span class="pl-idx-no"></span>';
+    btn.setAttribute('aria-label', doc.title);
+    btn.setAttribute('title', doc.title);
     btn.querySelector('.pl-idx-no').textContent = String(i + 1).padStart(2, '0');
 
-    btn.addEventListener('pointerenter', () => { hoveredIndex = i; setIndexHover(i); });
-    btn.addEventListener('pointerleave', () => { hoveredIndex = -1; setIndexHover(-1); });
+    btn.addEventListener('pointerenter', () => { hoveredIndex = i; setIndexHover(i); showIdxTip(i, btn); });
+    btn.addEventListener('pointerleave', () => { hoveredIndex = -1; setIndexHover(-1); hideIdxTip(); });
+    btn.addEventListener('focus', () => showIdxTip(i, btn));
+    btn.addEventListener('blur', hideIdxTip);
     btn.addEventListener('click', () => {
       if (!introDone) return;
       focusNode(i);
@@ -648,6 +721,8 @@ const bootText  = document.getElementById('bootText');
   const cardTitleEl = document.getElementById('cardTitle');
   const cardSumEl   = document.getElementById('cardSummary');
   const cardUrlEl   = document.getElementById('cardUrl');
+  const cardDateEl  = document.getElementById('cardDate');
+  const cardSlugEl  = document.getElementById('cardSlug');
   const cardLinkEl  = document.getElementById('cardLink');
   const cardCloseEl = document.getElementById('cardClose');
 
@@ -662,7 +737,11 @@ const bootText  = document.getElementById('bootText');
     cardTitleEl.textContent = doc.title;
     cardSumEl.textContent = doc.summary || '';
     cardSumEl.hidden = !doc.summary;
-    cardUrlEl.textContent = doc.url ? doc.url.replace(/^https?:\/\//, '') : '链接未配置';
+    cardDateEl.textContent = doc.date || '—';
+    let prettyUrl = doc.url || '—';
+    try { prettyUrl = decodeURI(prettyUrl); } catch (e) { /* 保留原样 */ }
+    cardUrlEl.textContent = prettyUrl;
+    cardSlugEl.textContent = doc.id || '—';
     cardLinkEl.href = doc.url || '#';
 
     cardEl.classList.add('open');
@@ -679,10 +758,10 @@ const bootText  = document.getElementById('bootText');
     cardEl.setAttribute('aria-hidden', 'true');
   }
 
-  cardCloseEl.addEventListener('click', closeCard);
+    cardCloseEl.addEventListener('click', closeCard);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeCard();
-  });
+  }, { signal: abort.signal });
 
   // 阅读全文：当前标签页直接跳转（浏览器后退可回到星球）
   cardLinkEl.addEventListener('click', (e) => {
@@ -765,8 +844,8 @@ const bootText  = document.getElementById('bootText');
   }
   canvasEl.addEventListener('pointerup', releasePointer);
   canvasEl.addEventListener('pointercancel', releasePointer);
-  window.addEventListener('pointerup', releasePointer);
-  window.addEventListener('pointercancel', releasePointer);
+  window.addEventListener('pointerup', releasePointer, { signal: abort.signal });
+  window.addEventListener('pointercancel', releasePointer, { signal: abort.signal });
 
   let downX = 0, downY = 0, downAt = 0;
   canvasEl.addEventListener('pointerdown', (e) => {
@@ -782,10 +861,10 @@ const bootText  = document.getElementById('bootText');
     const idx = pick();
     if (idx >= 0) openCard(idx);
     else closeCard();
-  });
+  }, { signal: abort.signal });
 
   canvasEl.addEventListener('pointerdown', () => canvasEl.classList.add('grabbing'));
-  window.addEventListener('pointerup', () => canvasEl.classList.remove('grabbing'));
+  window.addEventListener('pointerup', () => canvasEl.classList.remove('grabbing'), { signal: abort.signal });
 
   /* =========================================================
    * 9. 循环
@@ -815,7 +894,8 @@ const bootText  = document.getElementById('bootText');
   }
 
   function animate() {
-    requestAnimationFrame(animate);
+    if (!rootEl.isConnected) { cleanup(); return; }
+    rafId = requestAnimationFrame(animate);
 
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
@@ -945,9 +1025,10 @@ const bootText  = document.getElementById('bootText');
   }
 
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(resizeRenderer).observe(rootEl);
+    resizeObserver = new ResizeObserver(resizeRenderer);
+    resizeObserver.observe(rootEl);
   } else {
-    window.addEventListener('resize', resizeRenderer);
+    window.addEventListener('resize', resizeRenderer, { signal: abort.signal });
   }
   resizeRenderer();
 
@@ -961,4 +1042,4 @@ const bootText  = document.getElementById('bootText');
     console.error(err);
     bootText.textContent = '初始化失败：' + err.message;
   }
-})();
+}

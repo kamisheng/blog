@@ -20,12 +20,13 @@ comments: false
   <header class="pl-hud">
     <div class="pl-brand"><span class="pl-brand-dot"></span>Kami<span class="pl-brand-sep">/</span>Orbit</div>
     <h1>知识星球</h1>
-    <p class="pl-sub"><em id="docCount">0</em> 篇文档 · 点阵聚成球体</p>
+    <p class="pl-sub not-markdown"><em id="docCount">0</em> 篇文档</p>
   </header>
 
   <nav class="pl-index" aria-label="文档索引">
     <div class="pl-index-head"><span>Doc Index</span><span id="indexCount">00</span></div>
-    <ol class="pl-index-list" id="indexList"></ol>
+    <div id="idxTip" class="pl-idx-tip" aria-hidden="true"></div>
+    <ol class="pl-index-list not-markdown" id="indexList"></ol>
   </nav>
 
   <aside class="pl-telemetry" aria-hidden="true">
@@ -37,15 +38,32 @@ comments: false
   <div class="pl-corners" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
   <aside id="card" class="pl-card" role="dialog" aria-labelledby="cardTitle" aria-hidden="true">
-    <button id="cardClose" class="pl-card-close" type="button" aria-label="关闭卡片">✕</button>
-    <div class="pl-card-kicker">
-      <b id="cardNo">01</b><i></i><span>Doc Node</span>
-    </div>
-    <h2 id="cardTitle">—</h2>
-    <p id="cardSummary" class="pl-card-summary">—</p>
-    <div class="pl-card-foot">
-      <span id="cardUrl" class="pl-card-url">—</span>
-      <a id="cardLink" class="pl-card-btn" href="#" rel="noopener noreferrer">阅读全文 <span aria-hidden="true">→</span></a>
+    <div class="pl-card-inner">
+      <i class="pl-card-corner is-tl" aria-hidden="true"></i>
+      <i class="pl-card-corner is-tr" aria-hidden="true"></i>
+      <i class="pl-card-corner is-bl" aria-hidden="true"></i>
+      <i class="pl-card-corner is-br" aria-hidden="true"></i>
+
+      <header class="pl-card-head">
+        <span class="pl-card-kicker">NODE <b id="cardNo">01</b><i></i><span>DOC</span></span>
+        <button id="cardClose" class="pl-card-close" type="button" aria-label="关闭卡片">✕</button>
+      </header>
+
+      <h2 id="cardTitle" class="not-markdown">—</h2>
+      <p id="cardSummary" class="pl-card-summary not-markdown">—</p>
+
+      <dl class="pl-card-readout">
+        <div class="pl-card-row"><dt>DATE</dt><dd id="cardDate">—</dd></div>
+        <div class="pl-card-row"><dt>PATH</dt><dd id="cardUrl">—</dd></div>
+        <div class="pl-card-row"><dt>SLUG</dt><dd id="cardSlug">—</dd></div>
+      </dl>
+
+      <footer class="pl-card-foot">
+        <a id="cardLink" class="pl-card-btn not-markdown" href="#" rel="noopener noreferrer">
+          <span>阅读全文</span><b aria-hidden="true">→</b>
+        </a>
+        <span class="pl-card-mark">KAMI<span>/</span>ORBIT</span>
+      </footer>
     </div>
   </aside>
 
@@ -61,4 +79,4 @@ comments: false
   </div>
 </div>
 
-<script type="module" src="/assets/planet/planet.js"></script>
+<!-- 脚本由 scripts/comment-injector.js 按路径注入（swup 切页后也能重新初始化） -->

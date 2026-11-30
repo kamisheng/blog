@@ -12,7 +12,8 @@
  * body_end 注入的节点和脚本不会重跑。因此：
  *   - 评论挂载点、个人中心脚本、导航头像全部改为「按需 + 每次页面切换后重建」；
  *   - 评论组件暴露 window.__mountKamiComments，切页后直接复用，不重复下载；
- *   - /about 及其内部链接加 data-no-swup，保持整页刷新（该页有全屏自定义布局和特效）。
+ *   - /about 及其内部链接加 data-no-swup，保持整页刷新（该页有全屏自定义布局和特效）；
+ *   - /planet（知识星球）走 swup，planet.js 由这里按路径注入，靠 isConnected 自行销毁旧实例。
  */
 
 const bootScript = [
@@ -20,8 +21,8 @@ const bootScript = [
   '(function () {',
   '  var GA_ID = "G-XMPJXEFLKH";',
   '',
-  '  // ---------- 1. 关于页 / 登录页 / 知识星球保持整页刷新 ----------',
-  '  var NO_SWUP = /^\\/(about|login|planet)(\\/|$)/;',
+  '  // ---------- 1. 关于页 / 登录页保持整页刷新（知识星球已接入 swup） ----------',
+  '  var NO_SWUP = /^\\/(about|login)(\\/|$)/;',
   '  function markNoSwup() {',
   '    var isSelf = NO_SWUP.test(location.pathname);',
   '    var links = document.querySelectorAll("a[href]");',
@@ -133,6 +134,21 @@ const bootScript = [
   '    document.head.appendChild(s);',
   '  }',
   '',
+  '  // ---------- 4.8 知识星球：swup 切页后按路径重新拉起（模块 URL 带 v= 绕过缓存） ----------',
+  '  function bootPlanet() {',
+  '    if (location.pathname.replace(/\\/+$/, "") !== "/planet") return;',
+  '    var root = document.getElementById("planetRoot");',
+  '    if (!root || root.__kamiPlanetBooted) return;',
+  '    root.__kamiPlanetBooted = true;',
+  '    ensureCss("/assets/planet/planet.css");',
+  '    var s = document.createElement("script");',
+  '    s.type = "module";',
+  '    s.src = "/assets/planet/planet.js?v=" + Date.now();',
+  '    s.setAttribute("data-kami-planet", "");',
+  '    s.addEventListener("error", function () { root.__kamiPlanetBooted = false; });',
+  '    document.head.appendChild(s);',
+  '  }',
+  '',
   '  // ---------- 5. 个人中心 ----------',
   '  function bootProfile() {',
   '    var p = location.pathname.replace(/\\/+$/, "");',
@@ -170,6 +186,7 @@ const bootScript = [
   '    applyNavAvatar();',
   '    bootComments();',
   '    bootCommentsWall();',
+  '    bootPlanet();',
   '    bootProfile();',
   '    bootGA();',
   '  }',
