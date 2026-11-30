@@ -231,18 +231,16 @@
 .pl-corners span:nth-child(4){ right: 0; bottom: 0; border-right-width: 1px; border-bottom-width: 1px; }
 
 /* =========================================================
-   文档卡片 · 深空观测读数（仪器面板，不是常见的玻璃圆角卡）
-   - 直角细边 + 四角游标 + 顶沿一道冷光
-   - 衬线标题 / 等宽读数表 / 细线按钮，靠“层级反差”取胜
-   - 读数逐行错峰展开
+   文档卡片 · 观测记录
+   内容只剩：编号 / 标题 / 正文开头几句 / 阅读全文
+   入场 = 面板整体弹簧 + 内部元素逐层弹起（果冻感）
    ========================================================= */
 .pl-card{
   position: absolute; z-index: 10; left: 50%; top: 50%;
-  width: min(452px, calc(100% - 36px));
-  padding: 0;
+  width: min(420px, calc(100% - 36px));
   border-radius: 7px;
   background:
-    linear-gradient(180deg, rgba(13, 20, 38, .965), rgba(5, 9, 18, .985));
+    linear-gradient(180deg, rgba(13, 20, 38, .97), rgba(5, 9, 18, .985));
   border: 1px solid rgba(127, 178, 255, .2);
   box-shadow:
     0 52px 104px -34px rgba(0, 0, 0, .96),
@@ -251,14 +249,35 @@
   backdrop-filter: blur(18px) saturate(125%);
   -webkit-backdrop-filter: blur(18px) saturate(125%);
   opacity: 0; visibility: hidden; pointer-events: none;
-  transform: translate(-50%, -46%) scale(.985);
-  transition: opacity .26s ease, transform .4s cubic-bezier(.2, .85, .25, 1), visibility .26s;
+  transform: translate(-50%, -50%) scale(.92);
+  transition: opacity .24s ease, transform .34s cubic-bezier(.3, .7, .3, 1), visibility .24s;
   overflow: hidden;
+  will-change: transform, opacity;
 }
 .pl-card.open{
   opacity: 1; visibility: visible; pointer-events: auto;
-  transform: translate(-50%, -50%) scale(1);
+  animation: plCardJelly .62s cubic-bezier(.2, .85, .3, 1) both;
 }
+@keyframes plCardJelly{
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(.9); }
+  34%  { opacity: 1; transform: translate(-50%, -50%) scale(1.034); }
+  56%  { transform: translate(-50%, -50%) scale(.988); }
+  76%  { transform: translate(-50%, -50%) scale(1.009); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+/* 内部各层依次弹起 */
+@keyframes plCardLayer{
+  0%   { opacity: 0; transform: translateY(14px) scale(.97); }
+  52%  { opacity: 1; transform: translateY(-2px) scale(1.006); }
+  74%  { transform: translateY(1px) scale(1); }
+  100% { opacity: 1; transform: none; }
+}
+.pl-card.open .pl-card-head   { animation: plCardLayer .52s cubic-bezier(.24, .9, .3, 1.1) .05s both; }
+.pl-card.open h2              { animation: plCardLayer .54s cubic-bezier(.24, .9, .3, 1.1) .1s both; }
+.pl-card.open .pl-card-rule   { animation: plCardLayer .34s ease .15s both; }
+.pl-card.open .pl-card-summary{ animation: plCardLayer .54s cubic-bezier(.24, .9, .3, 1.1) .17s both; }
+.pl-card.open .pl-card-foot   { animation: plCardLayer .5s cubic-bezier(.24, .9, .3, 1.1) .24s both; }
+
 /* 顶沿冷光 + 左上角内在光晕（压在内容下面） */
 .pl-card::before{
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
@@ -268,7 +287,7 @@
 }
 .pl-card-inner{
   position: relative; z-index: 2;
-  padding: 20px 24px 20px;
+  padding: 24px 26px 22px;
 }
 /* 右上角淡入的仪器网格 */
 .pl-card-inner::before{
@@ -296,8 +315,6 @@
 .pl-card-head{
   position: relative; z-index: 1;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding-bottom: 13px; margin-bottom: 15px;
-  border-bottom: 1px solid rgba(255, 255, 255, .062);
 }
 .pl-card-kicker{
   display: flex; align-items: center; gap: 9px;
@@ -326,74 +343,47 @@
   color: #fff;
 }
 
-/* 标题 / 摘要 */
+/* 标题 */
 .planet-root .pl-card h2{
   position: relative; z-index: 1;
-  margin: 0 0 11px;
+  margin: 15px 0 0;
   font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
-  font-size: clamp(19px, 2.2vw, 23px);
-  font-weight: 600; line-height: 1.45; letter-spacing: .035em;
-  color: #f5f2ff;
+  font-size: clamp(20px, 2.3vw, 25px);
+  font-weight: 600; line-height: 1.38; letter-spacing: .025em;
+  color: #f6f3ff;
   border: 0;
-  opacity: 0; transform: translateY(7px);
-  transition: opacity .34s ease .06s, transform .34s cubic-bezier(.2, .85, .25, 1) .06s;
 }
-.pl-card.open h2{ opacity: 1; transform: none; }
+/* 标题与摘要之间的一道短线，给版面一个停顿 */
+.pl-card-rule{
+  position: relative; z-index: 1;
+  width: 32px; height: 1px; margin: 13px 0 0;
+  background: linear-gradient(90deg, var(--accent), rgba(127, 178, 255, 0));
+}
+.pl-card-rule[hidden]{ display: none; }
+
+/* 正文摘要 */
 .pl-card-summary{
   position: relative; z-index: 1;
-  margin: 0;
-  font-size: 13px; line-height: 1.85; color: #94a3c1;
+  margin: 12px 0 0;
+  font-size: 13.5px; line-height: 1.95; letter-spacing: .01em; color: #8d9bb8;
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
-  opacity: 0; transform: translateY(7px);
-  transition: opacity .34s ease .1s, transform .34s cubic-bezier(.2, .85, .25, 1) .1s;
 }
-.pl-card.open .pl-card-summary{ opacity: 1; transform: none; }
 .pl-card-summary[hidden]{ display: none; }
-
-/* 读数表 */
-.pl-card-readout{
-  position: relative; z-index: 1;
-  margin: 17px 0 0; padding: 0;
-  border-top: 1px solid rgba(255, 255, 255, .055);
-}
-.pl-card-row{
-  display: flex; align-items: baseline; gap: 14px;
-  padding: 7px 0;
-  border-bottom: 1px dashed rgba(127, 178, 255, .1);
-  opacity: 0; transform: translateX(-7px);
-  transition: opacity .3s ease, transform .3s ease;
-}
-.pl-card-row:last-child{ border-bottom: 0; }
-.pl-card.open .pl-card-row{ opacity: 1; transform: none; }
-.pl-card.open .pl-card-row:nth-child(1){ transition-delay: .14s; }
-.pl-card.open .pl-card-row:nth-child(2){ transition-delay: .2s; }
-.pl-card.open .pl-card-row:nth-child(3){ transition-delay: .26s; }
-.pl-card-row dt{
-  flex: none; width: 40px;
-  font: 600 8.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .18em; color: #5b6884;
-}
-.pl-card-row dd{
-  flex: 1; min-width: 0; margin: 0;
-  font: 500 10.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .03em; color: #b3c3e2;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 
 /* 底部 */
 .pl-card-foot{
   position: relative; z-index: 1;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  margin-top: 18px;
+  margin-top: 22px;
 }
 .pl-card-btn{
   display: inline-flex; align-items: center; gap: 10px;
-  padding: 9px 18px;
+  padding: 9px 19px;
   border-radius: 4px;
   border: 1px solid rgba(127, 178, 255, .34);
   background: rgba(127, 178, 255, .06);
   color: #d7e5ff; text-decoration: none;
-  font-size: 12.5px; font-weight: 600; letter-spacing: .07em;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .08em;
   transition: color .2s ease, background .24s ease, border-color .2s ease, box-shadow .24s ease;
 }
 /* 主题的 markdown 链接样式会给 a 加下划线，这里显式压掉 */
@@ -415,11 +405,10 @@
   box-shadow: 0 12px 26px -14px rgba(120, 170, 255, .85);
 }
 .pl-card-btn:hover b{ transform: translateX(3px); }
-.pl-card-mark{
+.pl-card-esc{
   font: 600 8.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .2em; color: #3d4861;
+  letter-spacing: .16em; text-transform: uppercase; color: #49556f;
 }
-.pl-card-mark span{ opacity: .55; margin: 0 1px; }
 
 /* ---------- 载入 ---------- */
 .pl-boot{
@@ -451,12 +440,11 @@
   .pl-hint{ bottom: 18px; gap: 10px; font-size: 9.5px; letter-spacing: .12em; }
   .pl-telemetry{ display: none; }
   .pl-card{ border-radius: 6px; }
-  .pl-card-inner{ padding: 17px 18px 17px; }
-  .planet-root .pl-card h2{ font-size: 18.5px; }
-  .pl-card-summary{ -webkit-line-clamp: 3; }
-  .pl-card-row dt{ width: 34px; }
+  .pl-card-inner{ padding: 18px 18px 17px; }
+  .planet-root .pl-card h2{ font-size: 19px; }
+  .pl-card-summary{ font-size: 13px; line-height: 1.9; -webkit-line-clamp: 3; }
   .pl-card-foot{ flex-direction: column; align-items: stretch; gap: 12px; }
   .pl-card-btn{ justify-content: center; }
-  .pl-card-mark{ display: none; }
+  .pl-card-esc{ display: none; }
   .pl-node-label{ font-size: 10px; }
 }
